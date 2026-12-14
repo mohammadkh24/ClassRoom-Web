@@ -1,15 +1,17 @@
 
-import axios from "axios";
+import axios, {
+  type AxiosInstance,
+  type AxiosRequestConfig,
+} from "axios";
 
-export const api = axios.create({
+const axiosInstance = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000",
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Attach the authenticated user's token only when no custom token exists.
-api.interceptors.request.use((config) => {
+axiosInstance.interceptors.request.use((config) => {
   if (typeof window !== "undefined") {
     const hasAuthorization =
       config.headers?.has("Authorization") ??
@@ -27,13 +29,36 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Unwrap the API response.
-api.interceptors.response.use(
+axiosInstance.interceptors.response.use(
   (response) => response.data?.data ?? response.data,
   (error) => Promise.reject(error)
 );
 
-// Extract a readable error message.
+type ApiClient = Omit<
+  AxiosInstance,
+  "get" | "post" | "put" | "patch" | "delete"
+> & {
+  get<T = any>(url: string, config?: AxiosRequestConfig): Promise<T>;
+  post<T = any, D = any>(
+    url: string,
+    data?: D,
+    config?: AxiosRequestConfig
+  ): Promise<T>;
+  put<T = any, D = any>(
+    url: string,
+    data?: D,
+    config?: AxiosRequestConfig
+  ): Promise<T>;
+  patch<T = any, D = any>(
+    url: string,
+    data?: D,
+    config?: AxiosRequestConfig
+  ): Promise<T>;
+  delete<T = any>(url: string, config?: AxiosRequestConfig): Promise<T>;
+};
+
+export const api = axiosInstance as unknown as ApiClient;
+
 export function errorMessage(error: any): string {
   const message =
     error?.response?.data?.message ??
